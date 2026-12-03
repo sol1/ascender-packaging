@@ -30,8 +30,14 @@ if ! gh release view "$tag" >/dev/null 2>&1; then
 fi
 find "$dir" -type f \( -name '*.deb' -o -name '*.rpm' \) -print0 | xargs -0 gh release upload "$tag" --clobber
 
-gh release list --limit 200 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("snapshot-"))] | sort_by(.createdAt) | reverse | .['"$keep"':] | .[].tagName' |
+# publishedAt, not createdAt: a release's createdAt is the date of the
+# commit the tag points at, which for every snapshot is the same commit of
+# this repository, so they tie and the order is whatever the API listed.
+# The release just made is skipped as well, since it was once pruned by the
+# run that created it.
+gh release list --limit 200 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("snapshot-"))] | sort_by(.publishedAt) | reverse | .['"$keep"':] | .[].tagName' |
 	while read -r old; do
+		[ "$old" = "$tag" ] && continue
 		echo "removing old snapshot release $old"
 		gh release delete "$old" --yes --cleanup-tag
 	done

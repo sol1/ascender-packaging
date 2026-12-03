@@ -213,7 +213,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p site-packages
-          newest=$(gh release list --limit 200 --json tagName,createdAt --jq '[.[] | select(.tagName | startswith("snapshot-"))] | sort_by(.createdAt) | reverse | .[0].tagName')
+          # publishedAt, not createdAt: see scripts/publish-release.sh.
+          newest=$(gh release list --limit 200 --json tagName,publishedAt --jq '[.[] | select(.tagName | startswith("snapshot-"))] | sort_by(.publishedAt) | reverse | .[0].tagName')
           for tag in $newest $(gh release list --limit 200 --json tagName --jq '.[] | select(.tagName | startswith("v")) | .tagName'); do
             gh release download "$tag" -D "site-packages/$tag" -p '*.deb' -p '*.rpm'
           done
