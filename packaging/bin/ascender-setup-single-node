@@ -30,8 +30,16 @@ chown root:ascender "$etc/SECRET_KEY" "$etc/ADMIN_PASSWORD"
 chmod 0640 "$etc/SECRET_KEY" "$etc/ADMIN_PASSWORD"
 
 host=$(hostname -f 2>/dev/null || hostname)
+# The umask above makes a new directory 0700 root:root, and the modes on the
+# files inside do not make up for it: ascender-web runs as ascender, cannot
+# traverse the directory, and exits with "open /etc/ascender/tls/server.crt:
+# permission denied" on every start. Set every run rather than only when the
+# certificate is made, so an installation that already has the 0700 directory
+# is repaired by an upgrade.
+mkdir -p "$etc/tls"
+chown root:ascender "$etc/tls"
+chmod 0750 "$etc/tls"
 if [ ! -s "$etc/tls/server.crt" ]; then
-	mkdir -p "$etc/tls"
 	openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
 		-subj "/CN=$host" -addext "subjectAltName=DNS:$host" \
 		-keyout "$etc/tls/server.key" -out "$etc/tls/server.crt" 2>/dev/null

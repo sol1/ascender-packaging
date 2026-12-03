@@ -36,6 +36,13 @@ grep -q '^ascender:' /etc/subuid && grep -q '^ascender:' /etc/subgid
 [ "$(stat -c %U:%G:%a /etc/ascender/ascender.env)" = root:ascender:640 ]
 # The single-node setup wrote the secrets (without systemd it stops there).
 [ -s /etc/ascender/SECRET_KEY ] && [ -s /etc/ascender/ADMIN_PASSWORD ] && [ -s /etc/ascender/tls/server.crt ]
+# Reachable by the user the service runs as, not just by root. The test below
+# starts the server in development mode, which opens neither of these, so a
+# 0700 directory over two correctly owned files went unnoticed until a real
+# installation restart-looped on it.
+[ "$(stat -c %U:%G:%a /etc/ascender/tls)" = root:ascender:750 ]
+runuser -u ascender -- test -r /etc/ascender/tls/server.crt
+runuser -u ascender -- test -r /etc/ascender/tls/server.key
 grep -q '^ASCENDER_DATABASE_URL=' /etc/ascender/ascender.env
 # The units parse, and carry the version.
 systemd-analyze verify /usr/lib/systemd/system/ascender-web.service /usr/lib/systemd/system/ascender-task.service /usr/lib/systemd/system/ascender-node.service 2>&1 | grep -vE 'Failed to (open|connect)|dbus|Cannot (open|resolve)|not found: No such file' || true
